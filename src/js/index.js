@@ -141,6 +141,7 @@
     DOM.showQrEls = $("[data-show-qr]");
 
     function init() {
+        if (window.PrismVirtualTable && window.PrismVirtualTable.setQrBinder) { window.PrismVirtualTable.setQrBinder(setQrEvents); }
         // Events
         DOM.privacyScreenToggle.on("change", privacyScreenToggled);
         DOM.generatedStrength.on("change", generatedStrengthChanged);
@@ -648,21 +649,25 @@
     function toggleIndexes() {
         showIndex = !showIndex;
         $("td.index span").toggleClass("invisible");
+        if (window.PrismVirtualTable) { window.PrismVirtualTable.setVisibility({ index: showIndex, address: showAddress, pubkey: showPubKey, privkey: showPrivKey }); }
     }
 
     function toggleAddresses() {
         showAddress = !showAddress;
         $("td.address span").toggleClass("invisible");
+        if (window.PrismVirtualTable) { window.PrismVirtualTable.setVisibility({ index: showIndex, address: showAddress, pubkey: showPubKey, privkey: showPrivKey }); }
     }
 
     function togglePublicKeys() {
         showPubKey = !showPubKey;
         $("td.pubkey span").toggleClass("invisible");
+        if (window.PrismVirtualTable) { window.PrismVirtualTable.setVisibility({ index: showIndex, address: showAddress, pubkey: showPubKey, privkey: showPrivKey }); }
     }
 
     function togglePrivateKeys() {
         showPrivKey = !showPrivKey;
         $("td.privkey span").toggleClass("invisible");
+        if (window.PrismVirtualTable) { window.PrismVirtualTable.setVisibility({ index: showIndex, address: showAddress, pubkey: showPubKey, privkey: showPrivKey }); }
     }
 
     function privacyScreenToggled() {
@@ -1576,6 +1581,7 @@
     }
 
     function clearAddressesList() {
+        if (window.PrismVirtualTable) { window.PrismVirtualTable.clear(); }
         DOM.addresses.empty();
         DOM.csv.val("");
         stopGenerating();
@@ -1605,6 +1611,10 @@
     }
 
     function addAddressToList(indexText, address, pubkey, privkey) {
+        if (window.PrismVirtualTable) {
+            window.PrismVirtualTable.push({ indexText: indexText, address: address, pubkey: pubkey, privkey: privkey });
+            return;
+        }
         var row = $(addressRowTemplate.html());
         // Elements
         var indexCell = row.find(".index span");
@@ -2053,9 +2063,10 @@
     }
 
     function setQrEvents(els) {
-        els.on("mouseenter", createQr);
-        els.on("mouseleave", destroyQr);
-        els.on("click", toggleQr);
+        // Disabled auto-show QR on hover/focus; explicit QR modal buttons are used instead.
+        if (libs && libs.kjua) {
+            window.__bip39Kjua = libs.kjua;
+        }
     }
 
     function createQr(e) {
@@ -2203,7 +2214,7 @@
     }
 
     function lastIndexInTable() {
-        var pathText = DOM.addresses.find(".index").last().text();
+        var pathText = (window.PrismVirtualTable && window.PrismVirtualTable.getLastPath) ? window.PrismVirtualTable.getLastPath() : DOM.addresses.find(".index").last().text();
         var pathBits = pathText.split("/");
         var lastBit = pathBits[pathBits.length-1];
         var lastBitClean = lastBit.replace("'", "");
